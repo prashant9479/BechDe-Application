@@ -156,28 +156,46 @@ async function tryRemoveBg(
 
 async function tryHuggingFaceRmbg(
   hfToken: string,
-  imageBytes: Uint8Array,
+  cleanBase64: string,
   mimeType: string,
   preset: StudioPresetId
-): Promise<{ enhancedBase64: string; mimeType: string; provider: string } | null> {
+): Promise<{
+  enhancedBase64?: string;
+  mimeType?: string;
+  provider?: string;
+  creditsRequired?: boolean;
+}> {
   try {
-    const res = await fetch('https://router.huggingface.co/hf-inference/models/briaai/RMBG-1.4', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${hfToken}`,
-        'Content-Type': mimeType,
-      },
-      body: imageBytes,
-    });
-    if (!res.ok) return null;
-    const cutout = new Uint8Array(await res.arrayBuffer());
+    const res = await fetch(
+      'https://router.huggingface.co/fal-ai/fal-ai/bria/background/remove',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${hfToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          image_url: `data:${mimeType};base64,${cleanBase64}`,
+        }),
+      }
+    );
+    if (res.status === 402) {
+      return { creditsRequired: true };
+    }
+    if (!res.ok) return {};
+    const json = (await res.json()) as { image?: { url?: string } };
+    const cutoutUrl = json?.image?.url;
+    if (!cutoutUrl) return {};
+    const imgRes = await fetch(cutoutUrl);
+    if (!imgRes.ok) return {};
+    const cutout = new Uint8Array(await imgRes.arrayBuffer());
     return {
       enhancedBase64: compositeForegroundOnStudioPng(cutout, preset),
       mimeType: 'image/png',
-      provider: 'hf-rmbg-subject-lock',
+      provider: 'hf-rmbg2-subject-lock',
     };
   } catch {
-    return null;
+    return {};
   }
 }
 
@@ -357,15 +375,25 @@ Deno.serve(async (req: Request) => {
 
     let result: { enhancedBase64: string; mimeType: string; provider: string } | null = null;
     let geminiQuotaZero = false;
+    let hfCreditsRequired = false;
+    const cleanBase64 = rawBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
 
     if (removeBgKey) {
       result = await tryRemoveBg(removeBgKey, imageBytes, mimeType, preset);
     }
     if (!result && hfToken) {
-      result = await tryHuggingFaceRmbg(hfToken, imageBytes, mimeType, preset);
+      const hf = await tryHuggingFaceRmbg(hfToken, cleanBase64, mimeType, preset);
+      if (hf.enhancedBase64 && hf.provider) {
+        result = {
+          enhancedBase64: hf.enhancedBase64,
+          mimeType: hf.mimeType || 'image/png',
+          provider: hf.provider,
+        };
+      } else if (hf.creditsRequired) {
+        hfCreditsRequired = true;
+      }
     }
     if (!result && geminiKey) {
-      const cleanBase64 = rawBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
       const gem = await tryGeminiStudioBackdrop(geminiKey, cleanBase64, mimeType, preset, categoryHint);
       if (gem.enhancedBase64 && gem.provider) {
         result = {
@@ -379,13 +407,23 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!result) {
+      let failureMessage =
+        'Studio enhancer could not process this photo right now. Please try another backdrop or keep your original photo.';
+      if (hfCreditsRequired && geminiQuotaZero) {
+        failureMessage =
+          'Hugging Face token requires prepaid/PRO inference credits (402) and Gemini Free Tier has image quota set to 0 (429). Add a free remove.bg key (50/mo free), add Hugging Face credits, or enable Google AI billing.';
+      } else if (hfCreditsRequired) {
+        failureMessage =
+          'Your Hugging Face token is saved, but Hugging Face returned 402 (prepaid/PRO inference credits required). Add credits or share a free remove.bg key.';
+      } else if (geminiQuotaZero) {
+        failureMessage =
+          'Your Gemini API key is active for AI ad verification, but Google AI Studio Free Tier has image-generation quota set to 0. Enable billing on your Google AI project or add a free REMOVEBG_API_KEY.';
+      }
       return new Response(
         JSON.stringify({
           ok: false,
           code: 'ENHANCE_FAILED',
-          message: geminiQuotaZero
-            ? 'Your Gemini API key is active for AI ad verification, but Google AI Studio Free Tier has image-generation quota set to 0. Enable billing on your Google AI project or add a free REMOVEBG_API_KEY / HF_TOKEN for studio backdrops.'
-            : 'Studio enhancer could not process this photo right now. Please try another backdrop or keep your original photo.',
+          message: failureMessage,
         }),
         { status: 200, headers: CORS_HEADERS }
       );
