@@ -60,3 +60,22 @@ npx.cmd expo run:android
    Output bundle: `android/app/build/outputs/bundle/release/app-release.aab`
 
 5. Upload `app-release.aab` to **Google Play Console** → fill **Data Safety** (Account info, Location when-in-use, User photos, Messages — encrypted in transit, not sold, deletable in-app) → attach `privacy.html` & `delete-account.html` URLs → roll out via **Closed Testing** → **Production**!
+
+---
+
+## 5. Automatic GitHub APK Builds (Direct Phone Download)
+
+The workflow [android-apk.yml](.github/workflows/android-apk.yml) automatically builds and publishes a fresh `BechDe-latest.apk` on every push to `main`:
+
+1. Create a GitHub repository and push `main`:
+   ```powershell
+   git remote add origin https://github.com/<your-username>/<your-repo>.git
+   git push -u origin main --tags
+   ```
+2. In your GitHub repo **Settings → Secrets and variables → Actions → Repository secrets**, add:
+   - `EXPO_PUBLIC_SUPABASE_URL`
+   - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+   - *(Optional)* `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_UPI_VPA`, `EXPO_PUBLIC_UPI_NAME`
+   - *(Optional, for in-place upgrades without uninstalling)* `ANDROID_KEYSTORE_BASE64` (base64 of your `android/app/debug.keystore`)
+3. Download the latest APK directly on your Android phone from:
+   `https://github.com/<your-username>/<your-repo>/releases/download/latest-apk/BechDe-latest.apk`
