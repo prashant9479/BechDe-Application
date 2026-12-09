@@ -12,6 +12,11 @@ import {
   type StudioPresetId,
 } from '@/lib/studioEnhancer';
 import type {
+  AdminDashboardData,
+  AdminListingItem,
+  AdminReportItem,
+  AdminSubscriptionItem,
+  AdminUserItem,
   ChatMessage,
   ConversationSummary,
   Listing,
@@ -988,6 +993,153 @@ export async function enhanceListingImage(params: {
     dataUri: buildImageDataUri(data.enhancedBase64, data.mimeType || 'image/png'),
     provider: data.provider || 'bechde-studio-beta',
   };
+}
+
+export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
+  if (!supabase) {
+    throw new Error('Configure Supabase in .env to access Admin Controls.');
+  }
+  const { data, error } = await supabase.rpc('admin_get_dashboard');
+  if (error) throw error;
+
+  const raw = (data ?? {}) as {
+    metrics?: Record<string, number>;
+    listings?: Record<string, unknown>[];
+    subscriptions?: Record<string, unknown>[];
+    reports?: Record<string, unknown>[];
+    users?: Record<string, unknown>[];
+  };
+
+  const m = raw.metrics ?? {};
+  return {
+    metrics: {
+      totalUsers: m.total_users ?? 0,
+      verifiedUsers: m.verified_users ?? 0,
+      bannedUsers: m.banned_users ?? 0,
+      activeListings: m.active_listings ?? 0,
+      pendingListings: m.pending_listings ?? 0,
+      rejectedListings: m.rejected_listings ?? 0,
+      pendingSubscriptions: m.pending_subscriptions ?? 0,
+      activeSubscriptions: m.active_subscriptions ?? 0,
+      openReports: m.open_reports ?? 0,
+    },
+    listings: (raw.listings ?? []).map(
+      (r): AdminListingItem => ({
+        id: String(r.id),
+        title: String(r.title ?? ''),
+        price: Number(r.price ?? 0),
+        city: String(r.city ?? ''),
+        subcategory: String(r.subcategory ?? ''),
+        status: (r.status as ListingStatus) ?? 'PENDING',
+        isFeatured: Boolean(r.is_featured),
+        aiVerified: Boolean(r.ai_verified),
+        aiModerationStatus:
+          (r.ai_moderation_status as AdminListingItem['aiModerationStatus']) ?? 'PENDING',
+        aiModerationReason: r.ai_moderation_reason ? String(r.ai_moderation_reason) : null,
+        aiProvider: r.ai_provider ? String(r.ai_provider) : null,
+        thumbnailUrl: String(r.thumbnail_url ?? ''),
+        sellerId: String(r.seller_id ?? ''),
+        sellerName: String(r.seller_name ?? 'Member'),
+        createdAt: String(r.created_at ?? ''),
+      })
+    ),
+    subscriptions: (raw.subscriptions ?? []).map(
+      (s): AdminSubscriptionItem => ({
+        id: String(s.id),
+        userId: String(s.user_id ?? ''),
+        userName: String(s.user_name ?? 'Member'),
+        userEmail: s.user_email ? String(s.user_email) : null,
+        userPhone: s.user_phone ? String(s.user_phone) : null,
+        planName: String(s.plan_name ?? 'BechDe Pro Monthly'),
+        priceInr: Number(s.price_inr ?? 59),
+        status: (s.status as AdminSubscriptionItem['status']) ?? 'PENDING_PAYMENT',
+        paymentMethod: (s.payment_method as AdminSubscriptionItem['paymentMethod']) ?? 'UPI',
+        paymentRef: s.payment_ref ? String(s.payment_ref) : null,
+        startsAt: s.starts_at ? String(s.starts_at) : null,
+        expiresAt: s.expires_at ? String(s.expires_at) : null,
+        createdAt: String(s.created_at ?? ''),
+      })
+    ),
+    reports: (raw.reports ?? []).map(
+      (r): AdminReportItem => ({
+        id: String(r.id),
+        reason: String(r.reason ?? ''),
+        details: String(r.details ?? ''),
+        status: (r.status as AdminReportItem['status']) ?? 'OPEN',
+        listingId: r.listing_id ? String(r.listing_id) : null,
+        listingTitle: r.listing_title ? String(r.listing_title) : null,
+        reportedUserId: r.reported_user_id ? String(r.reported_user_id) : null,
+        reportedUserName: r.reported_user_name ? String(r.reported_user_name) : null,
+        reporterName: String(r.reporter_name ?? 'User'),
+        createdAt: String(r.created_at ?? ''),
+      })
+    ),
+    users: (raw.users ?? []).map(
+      (u): AdminUserItem => ({
+        id: String(u.id),
+        name: String(u.name ?? 'Member'),
+        email: u.email ? String(u.email) : null,
+        phone: u.phone ? String(u.phone) : null,
+        city: String(u.city ?? ''),
+        role: u.role === 'ADMIN' ? 'ADMIN' : 'USER',
+        isVerified: Boolean(u.is_verified),
+        isBanned: Boolean(u.is_banned),
+        listingCount: Number(u.listing_count ?? 0),
+        createdAt: String(u.created_at ?? ''),
+      })
+    ),
+  };
+}
+
+export async function adminReviewListing(
+  listingId: string,
+  action: 'APPROVE' | 'REJECT' | 'TOGGLE_FEATURE' | 'DELETE',
+  reason?: string
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { error } = await supabase.rpc('admin_review_listing', {
+    p_listing_id: listingId,
+    p_action: action,
+    p_reason: reason ?? null,
+  });
+  if (error) throw error;
+  invalidateListingCache(listingId);
+}
+
+export async function adminReviewSubscription(
+  subscriptionId: string,
+  action: 'APPROVE' | 'REJECT'
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { error } = await supabase.rpc('admin_review_subscription', {
+    p_subscription_id: subscriptionId,
+    p_action: action,
+  });
+  if (error) throw error;
+}
+
+export async function adminUpdateUser(
+  targetUserId: string,
+  action: 'VERIFY' | 'UNVERIFY' | 'BAN' | 'UNBAN' | 'PROMOTE_ADMIN' | 'DEMOTE_USER'
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { error } = await supabase.rpc('admin_update_user', {
+    p_target_user_id: targetUserId,
+    p_action: action,
+  });
+  if (error) throw error;
+}
+
+export async function adminResolveReport(
+  reportId: string,
+  status: 'OPEN' | 'RESOLVED' | 'DISMISSED'
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { error } = await supabase.rpc('admin_resolve_report', {
+    p_report_id: reportId,
+    p_status: status,
+  });
+  if (error) throw error;
 }
 
 export { isSupabaseConfigured };

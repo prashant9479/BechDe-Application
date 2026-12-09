@@ -67,6 +67,7 @@ export default function AccountScreen() {
     useCallback(() => {
       if (!userId) return;
       let active = true;
+      refreshProfile().catch(() => {});
       fetchMyQuota()
         .then((q) => {
           if (active) setQuota(q);
@@ -75,7 +76,7 @@ export default function AccountScreen() {
       return () => {
         active = false;
       };
-    }, [userId])
+    }, [refreshProfile, userId])
   );
 
   const openEditProfile = () => {
@@ -249,6 +250,11 @@ export default function AccountScreen() {
                     {profile?.isVerified && (
                       <Ionicons name="shield-checkmark" size={16} color={OLX_COLORS.blue} />
                     )}
+                    {profile?.role === 'ADMIN' && (
+                      <View style={styles.adminBadgeChip}>
+                        <Text style={styles.adminBadgeText}>ADMIN</Text>
+                      </View>
+                    )}
                   </View>
                   {profile?.email ? (
                     <Text style={styles.userMeta} numberOfLines={1}>
@@ -393,6 +399,27 @@ export default function AccountScreen() {
                   />
                 </View>
               )}
+            </Pressable>
+          )}
+
+          {/* Admin Control Center (visible only for ADMIN accounts) */}
+          {userId && profile?.role === 'ADMIN' && (
+            <Pressable onPress={() => router.push('/admin')} style={styles.adminCard}>
+              <View style={styles.adminIconCircle}>
+                <Ionicons name="shield-checkmark" size={20} color={OLX_COLORS.teal} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <View style={styles.adminTitleRow}>
+                  <Text style={styles.adminCardTitle}>Admin Control Center</Text>
+                  <View style={styles.adminAccessTag}>
+                    <Text style={styles.adminAccessTagText}>LIVE</Text>
+                  </View>
+                </View>
+                <Text style={styles.adminCardSub}>
+                  Moderate ads, approve UPI ₹59 Pro requests, review reports & manage users
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={OLX_COLORS.yellow} />
             </Pressable>
           )}
 
@@ -719,6 +746,39 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  adminBadgeChip: {
+    backgroundColor: OLX_COLORS.teal,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  adminBadgeText: { fontSize: 9, fontWeight: '900', color: OLX_COLORS.yellow, letterSpacing: 0.4 },
+  adminCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: OLX_COLORS.teal,
+    borderRadius: RADIUS.lg,
+    padding: 14,
+  },
+  adminIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: OLX_COLORS.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adminTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  adminCardTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
+  adminAccessTag: {
+    backgroundColor: 'rgba(35, 229, 219, 0.22)',
+    borderRadius: RADIUS.full,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+  },
+  adminAccessTagText: { fontSize: 9, fontWeight: '900', color: '#23E5DB' },
+  adminCardSub: { color: '#C7ECEA', fontSize: 11, marginTop: 2, lineHeight: 15 },
   userName: { fontSize: 18, fontWeight: '900', color: OLX_COLORS.teal, flexShrink: 1 },
   userMeta: { fontSize: 12, color: OLX_COLORS.muted, marginTop: 2 },
   locTagRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },

@@ -23,6 +23,10 @@ import {
   getStudioPreset,
 } from '../src/lib/studioEnhancer.ts';
 import {
+  countUrgentAdminItems,
+  filterAdminUsers,
+} from '../src/lib/adminHelpers.ts';
+import {
   listingInputSchema,
   normalizeIndianPhone,
   offerAmountSchema,
@@ -258,4 +262,52 @@ test('studioEnhancer exposes studio presets and builds safe image data URIs', ()
     buildImageDataUri('data:image/jpeg;base64,xyz'),
     'data:image/jpeg;base64,xyz'
   );
+});
+
+test('adminHelpers computes urgent pending queue counts and filters users safely', () => {
+  assert.equal(
+    countUrgentAdminItems({
+      totalUsers: 12,
+      verifiedUsers: 4,
+      bannedUsers: 0,
+      activeListings: 10,
+      pendingListings: 2,
+      rejectedListings: 1,
+      pendingSubscriptions: 1,
+      activeSubscriptions: 3,
+      openReports: 4,
+    }),
+    7
+  );
+  assert.equal(countUrgentAdminItems(null), 0);
+
+  const users = [
+    {
+      id: '1',
+      name: 'Prashant',
+      email: 'psdangi947@gmail.com',
+      phone: '+919876543210',
+      city: 'Indore',
+      role: 'ADMIN' as const,
+      isVerified: true,
+      isBanned: false,
+      listingCount: 3,
+      createdAt: '2026-12-08T14:28:00Z',
+    },
+    {
+      id: '2',
+      name: 'Aarav Sharma',
+      email: 'seller.indore@bechde.in',
+      phone: null,
+      city: 'Bhopal',
+      role: 'USER' as const,
+      isVerified: true,
+      isBanned: false,
+      listingCount: 4,
+      createdAt: '2026-12-08T12:52:00Z',
+    },
+  ];
+  assert.equal(filterAdminUsers(users, 'psdangi').length, 1);
+  assert.equal(filterAdminUsers(users, 'bhopal')[0]?.id, '2');
+  assert.equal(filterAdminUsers(users, '').length, 2);
 });

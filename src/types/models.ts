@@ -106,3 +106,83 @@ export interface ChatMessage {
   isRead: boolean;
   createdAt: string;
 }
+
+export interface AdminMetrics {
+  totalUsers: number;
+  verifiedUsers: number;
+  bannedUsers: number;
+  activeListings: number;
+  pendingListings: number;
+  rejectedListings: number;
+  pendingSubscriptions: number;
+  activeSubscriptions: number;
+  openReports: number;
+}
+
+export interface AdminListingItem {
+  id: string;
+  title: string;
+  price: number;
+  city: string;
+  subcategory: string;
+  status: ListingStatus;
+  isFeatured: boolean;
+  aiVerified: boolean;
+  aiModerationStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+  aiModerationReason: string | null;
+  aiProvider: string | null;
+  thumbnailUrl: string;
+  sellerId: string;
+  sellerName: string;
+  createdAt: string;
+}
+
+export interface AdminSubscriptionItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string | null;
+  userPhone: string | null;
+  planName: string;
+  priceInr: number;
+  status: 'PENDING_PAYMENT' | 'ACTIVE' | 'REJECTED' | 'EXPIRED';
+  paymentMethod: 'UPI' | 'PLAY_BILLING';
+  paymentRef: string | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminReportItem {
+  id: string;
+  reason: string;
+  details: string;
+  status: 'OPEN' | 'RESOLVED' | 'DISMISSED';
+  listingId: string | null;
+  listingTitle: string | null;
+  reportedUserId: string | null;
+  reportedUserName: string | null;
+  reporterName: string;
+  createdAt: string;
+}
+
+export interface AdminUserItem {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  city: string;
+  role: 'USER' | 'ADMIN';
+  isVerified: boolean;
+  isBanned: boolean;
+  listingCount: number;
+  createdAt: string;
+}
+
+export interface AdminDashboardData {
+  metrics: AdminMetrics;
+  listings: AdminListingItem[];
+  subscriptions: AdminSubscriptionItem[];
+  reports: AdminReportItem[];
+  users: AdminUserItem[];
+}

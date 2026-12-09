@@ -63,6 +63,7 @@ export default function RootLayout() {
             <Stack.Screen name="seller/[id]" options={{ title: 'Seller Profile' }} />
             <Stack.Screen name="auth/login" options={{ title: 'Sign In to BechDe' }} />
             <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
+            <Stack.Screen name="admin" options={{ title: 'Admin Control' }} />
             <Stack.Screen name="legal/[doc]" options={{ title: 'Information' }} />
           </Stack>
           {showStarter && (
