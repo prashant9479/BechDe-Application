@@ -867,6 +867,35 @@ export async function blockUser(blockerId: string, blockedId: string): Promise<v
   if (error) throw error;
 }
 
+export async function fetchBlockedSellers(
+  blockerId: string
+): Promise<{ id: string; name: string; city: string }[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('blocked_users')
+    .select('blocked_id, profiles:blocked_id(name, city)')
+    .eq('blocker_id', blockerId);
+  if (error || !data) return [];
+  return data.map((row: Record<string, unknown>) => {
+    const prof = (row.profiles as { name?: string; city?: string } | null) ?? null;
+    return {
+      id: String(row.blocked_id),
+      name: prof?.name || 'BechDe Seller',
+      city: prof?.city || 'India',
+    };
+  });
+}
+
+export async function unblockUser(blockerId: string, blockedId: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('blocked_users')
+    .delete()
+    .eq('blocker_id', blockerId)
+    .eq('blocked_id', blockedId);
+  if (error) throw error;
+}
+
 export async function deleteMyAccount(): Promise<void> {
   if (!supabase) return;
   const { error } = await supabase.rpc('delete_my_account');

@@ -211,20 +211,26 @@ test('AI pre-moderation rejects vulgar, prohibited, scam, and gibberish ads whil
   assert.equal(genuineCarAd.approved, true);
 });
 
-test('computeResponsiveMetrics adapts grid columns and carousel height across screen sizes', () => {
+test('computeResponsiveMetrics adapts grid columns, card widths, and carousel height across screen sizes', () => {
   const smallPhone = computeResponsiveMetrics(320, 568);
   assert.equal(smallPhone.isCompact, true);
   assert.equal(smallPhone.gridColumns, 2);
+  assert.equal(smallPhone.gridGap, 8);
+  assert.equal(smallPhone.cardWidth, 148);
   assert.equal(smallPhone.carouselHeight, 210);
 
   const regularPhone = computeResponsiveMetrics(412, 915);
   assert.equal(regularPhone.isCompact, false);
   assert.equal(regularPhone.gridColumns, 2);
+  assert.equal(regularPhone.gridGap, 10);
+  assert.equal(regularPhone.cardWidth, 191);
   assert.ok(regularPhone.carouselHeight >= 300 && regularPhone.carouselHeight <= 340);
 
   const tablet = computeResponsiveMetrics(800, 1280);
   assert.equal(tablet.isTablet, true);
   assert.equal(tablet.gridColumns, 3);
+  assert.equal(tablet.gridContainerWidth, 800);
+  assert.equal(tablet.cardWidth, 253);
   assert.equal(tablet.carouselHeight, 340);
 });
 

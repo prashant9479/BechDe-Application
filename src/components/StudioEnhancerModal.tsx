@@ -13,6 +13,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OLX_COLORS, RADIUS } from '@/lib/theme';
+import { useResponsiveLayout } from '@/lib/layout';
 import { STUDIO_PRESETS, type StudioPresetId } from '@/lib/studioEnhancer';
 import { enhanceListingImage } from '@/lib/api';
 
@@ -32,6 +33,7 @@ export function StudioEnhancerModal({
   onApply,
 }: StudioEnhancerModalProps) {
   const insets = useSafeAreaInsets();
+  const { maxContentWidth } = useResponsiveLayout();
   const [preset, setPreset] = useState<StudioPresetId>('studio_white');
   const [resultState, setResultState] = useState<{
     sourceUri: string;
@@ -82,7 +84,17 @@ export function StudioEnhancerModal({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
       <View style={styles.backdrop}>
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+        <View
+          style={[
+            styles.sheet,
+            {
+              width: '100%',
+              maxWidth: maxContentWidth,
+              alignSelf: 'center',
+              paddingBottom: Math.max(insets.bottom, 20),
+            },
+          ]}
+        >
           <View style={styles.headerRow}>
             <View style={styles.titleWrap}>
               <Ionicons name="sparkles" size={18} color={OLX_COLORS.yellow} />

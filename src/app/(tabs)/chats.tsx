@@ -13,6 +13,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { OLX_COLORS, RADIUS } from '@/lib/theme';
+import { useResponsiveLayout } from '@/lib/layout';
 import { formatINR, timeAgo } from '@/lib/format';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -21,6 +22,7 @@ import type { ConversationSummary } from '@/types/models';
 
 export default function ChatsInboxScreen() {
   const { userId, isDemoMode } = useApp();
+  const { maxContentWidth, bottomInset, isTablet } = useResponsiveLayout();
   const [filter, setFilter] = useState<'all' | 'buying' | 'selling' | 'unread'>('all');
   const [items, setItems] = useState<ConversationSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -130,11 +132,18 @@ export default function ChatsInboxScreen() {
           refreshControl={
             <RefreshControl refreshing={loading} onRefresh={loadChats} colors={[OLX_COLORS.teal]} />
           }
-          contentContainerStyle={{ flexGrow: 1, backgroundColor: OLX_COLORS.canvas }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            backgroundColor: OLX_COLORS.canvas,
+            paddingBottom: Math.max(bottomInset, 20),
+          }}
           renderItem={({ item }) => (
             <Pressable
               onPress={() => router.push(`/chat/${item.id}`)}
-              style={styles.chatRow}
+              style={[
+                styles.chatRow,
+                isTablet ? { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' } : null,
+              ]}
             >
               {item.listingThumbnail ? (
                 <Image

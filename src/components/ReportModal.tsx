@@ -15,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OLX_COLORS, RADIUS } from '@/lib/theme';
+import { useResponsiveLayout } from '@/lib/layout';
 import { reportContent } from '@/lib/api';
 
 const REPORT_REASONS = [
@@ -46,6 +47,7 @@ export function ReportModal({
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const insets = useSafeAreaInsets();
+  const { maxContentWidth } = useResponsiveLayout();
 
   const handleSubmit = async () => {
     if (!reporterId) {
@@ -77,7 +79,7 @@ export function ReportModal({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={[styles.backdrop, { paddingBottom: Math.max(insets.bottom, 20) }]}
       >
-        <View style={styles.card}>
+        <View style={[styles.card, { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }]}>
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>

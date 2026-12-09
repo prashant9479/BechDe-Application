@@ -21,7 +21,13 @@ import { OLX_COLORS, RADIUS } from '@/lib/theme';
 import { useResponsiveLayout } from '@/lib/layout';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
-import { compressAndUploadImage, deleteMyAccount, fetchMyQuota } from '@/lib/api';
+import {
+  compressAndUploadImage,
+  deleteMyAccount,
+  fetchBlockedSellers,
+  fetchMyQuota,
+  unblockUser,
+} from '@/lib/api';
 import { normalizeIndianPhone, profileUpdateSchema } from '@/lib/validation';
 import { PRO_PLAN, type QuotaSummary } from '@/lib/subscription';
 import { SubscriptionModal } from '@/components/SubscriptionModal';
@@ -47,6 +53,8 @@ export default function AccountScreen() {
   const [subModalOpen, setSubModalOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [blockedModalOpen, setBlockedModalOpen] = useState(false);
+  const [blockedSellers, setBlockedSellers] = useState<{ id: string; name: string; city: string }[]>([]);
   const [deleting, setDeleting] = useState(false);
 
   // Edit profile form state
@@ -71,6 +79,11 @@ export default function AccountScreen() {
       fetchMyQuota()
         .then((q) => {
           if (active) setQuota(q);
+        })
+        .catch(() => {});
+      fetchBlockedSellers(userId)
+        .then((rows) => {
+          if (active) setBlockedSellers(rows);
         })
         .catch(() => {});
       return () => {
@@ -538,7 +551,7 @@ export default function AccountScreen() {
 
             <Pressable
               onPress={() => router.push('/legal/terms')}
-              style={[styles.menuRow, { borderBottomWidth: 0 }]}
+              style={[styles.menuRow, !userId && { borderBottomWidth: 0 }]}
             >
               <View style={[styles.menuIconBg, { backgroundColor: OLX_COLORS.canvas }]}>
                 <Ionicons name="document-text-outline" size={18} color={OLX_COLORS.teal} />
@@ -546,6 +559,26 @@ export default function AccountScreen() {
               <Text style={styles.menuText}>Terms of Service</Text>
               <Ionicons name="chevron-forward" size={18} color={OLX_COLORS.mutedLight} />
             </Pressable>
+
+            {userId && (
+              <Pressable
+                onPress={() => setBlockedModalOpen(true)}
+                style={[styles.menuRow, { borderBottomWidth: 0 }]}
+              >
+                <View style={[styles.menuIconBg, { backgroundColor: OLX_COLORS.dangerBg }]}>
+                  <Ionicons name="ban-outline" size={18} color={OLX_COLORS.danger} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.menuText}>Blocked Sellers</Text>
+                  <Text style={styles.menuHint}>
+                    {blockedSellers.length > 0
+                      ? `${blockedSellers.length} seller(s) hidden from your feed`
+                      : 'No sellers blocked'}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={OLX_COLORS.mutedLight} />
+              </Pressable>
+            )}
           </View>
 
           {/* 5. Account Session & Data Controls */}
@@ -582,6 +615,58 @@ export default function AccountScreen() {
           </Text>
         </View>
       </ScrollView>
+
+      {/* Blocked Sellers Modal */}
+      <Modal visible={blockedModalOpen} animationType="slide" transparent onRequestClose={() => setBlockedModalOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalSheet, { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingBottom: Math.max(bottomInset, 22) }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Blocked Sellers</Text>
+              <Pressable onPress={() => setBlockedModalOpen(false)} hitSlop={10}>
+                <Ionicons name="close" size={22} color={OLX_COLORS.teal} />
+              </Pressable>
+            </View>
+            {blockedSellers.length === 0 ? (
+              <Text style={{ color: OLX_COLORS.muted, fontSize: 13, paddingVertical: 20, textAlign: 'center' }}>
+                You haven&apos;t blocked any sellers.
+              </Text>
+            ) : (
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {blockedSellers.map((seller) => (
+                  <View key={seller.id} style={styles.menuRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.menuText}>{seller.name}</Text>
+                      <Text style={styles.menuHint}>{seller.city}</Text>
+                    </View>
+                    <Pressable
+                      onPress={async () => {
+                        if (!userId) return;
+                        try {
+                          await unblockUser(userId, seller.id);
+                          setBlockedSellers((prev) => prev.filter((x) => x.id !== seller.id));
+                          Alert.alert('Seller Unblocked', `${seller.name}'s ads will show in your feed again.`);
+                        } catch (err) {
+                          Alert.alert('Error', err instanceof Error ? err.message : 'Unable to unblock.');
+                        }
+                      }}
+                      style={{
+                        backgroundColor: '#E0F7F6',
+                        paddingHorizontal: 12,
+                        paddingVertical: 7,
+                        borderRadius: RADIUS.sm,
+                        borderWidth: 1,
+                        borderColor: OLX_COLORS.teal,
+                      }}
+                    >
+                      <Text style={{ color: OLX_COLORS.teal, fontWeight: '800', fontSize: 12 }}>Unblock</Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       {/* Edit Profile Modal */}
       <Modal visible={editModalOpen} animationType="slide" transparent onRequestClose={() => setEditModalOpen(false)}>

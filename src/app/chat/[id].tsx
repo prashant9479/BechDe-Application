@@ -17,6 +17,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OLX_COLORS, RADIUS } from '@/lib/theme';
+import { useResponsiveLayout } from '@/lib/layout';
 import { formatINR, timeAgo } from '@/lib/format';
 import { useApp } from '@/context/AppContext';
 import { supabase } from '@/lib/supabase';
@@ -35,7 +36,11 @@ import type { ChatMessage, ConversationSummary } from '@/types/models';
 export default function ChatRoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const { width, maxContentWidth, isTablet } = useResponsiveLayout();
   const { userId, t, refreshUnreadCount } = useApp();
+  const offerCardWidth = Math.min(Math.round(width * 0.72), 260);
+  const msgImageWidth = Math.min(Math.round(width * 0.56), 220);
+  const msgImageHeight = Math.round(msgImageWidth * 0.78);
   const listRef = useRef<FlatList<ChatMessage>>(null);
 
   const [conv, setConv] = useState<ConversationSummary | null>(null);
@@ -192,8 +197,8 @@ export default function ChatRoomScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={88}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 64}
     >
       {/* Ad Summary Header + Safety Actions */}
       {conv && (
@@ -238,7 +243,10 @@ export default function ChatRoomScreen() {
           ref={listRef}
           data={messages}
           keyExtractor={(m) => m.id}
-          contentContainerStyle={styles.msgList}
+          contentContainerStyle={[
+            styles.msgList,
+            isTablet ? { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' } : null,
+          ]}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           renderItem={({ item }) => {
             const mine = item.senderId === currentUid;
@@ -251,7 +259,13 @@ export default function ChatRoomScreen() {
             }
             if (item.type === 'OFFER') {
               return (
-                <View style={[styles.offerCard, mine ? styles.mineAlign : styles.otherAlign]}>
+                <View
+                  style={[
+                    styles.offerCard,
+                    { width: offerCardWidth },
+                    mine ? styles.mineAlign : styles.otherAlign,
+                  ]}
+                >
                   <Text style={styles.offerLabel}>{mine ? 'YOUR OFFER' : 'BUYER OFFER'}</Text>
                   <Text style={styles.offerValue}>{formatINR(item.offerAmount ?? 0)}</Text>
                   <Text style={styles.offerStatus}>Status: {item.offerStatus || 'PENDING'}</Text>
@@ -277,7 +291,11 @@ export default function ChatRoomScreen() {
             return (
               <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
                 {item.imageUrl ? (
-                  <Image source={{ uri: item.imageUrl }} style={styles.msgImage} contentFit="cover" />
+                  <Image
+                    source={{ uri: item.imageUrl }}
+                    style={[styles.msgImage, { width: msgImageWidth, height: msgImageHeight }]}
+                    contentFit="cover"
+                  />
                 ) : null}
                 {item.content ? (
                   <Text style={[styles.msgText, mine && { color: '#FFFFFF' }]}>{item.content}</Text>

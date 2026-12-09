@@ -13,6 +13,7 @@ interface ListingCardProps {
   onPress: () => void;
   onToggleFavorite: () => void;
   compact?: boolean;
+  width?: number;
 }
 
 export function ListingCard({
@@ -21,6 +22,7 @@ export function ListingCard({
   onPress,
   onToggleFavorite,
   compact = false,
+  width,
 }: ListingCardProps) {
   const handleHeartPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -32,6 +34,7 @@ export function ListingCard({
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
+        width ? { width, flex: undefined, margin: 0 } : null,
         compact && styles.cardCompact,
         pressed && styles.cardPressed,
       ]}

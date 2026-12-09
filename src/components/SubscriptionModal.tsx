@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OLX_COLORS, RADIUS } from '@/lib/theme';
+import { useResponsiveLayout } from '@/lib/layout';
 import {
   FREE_AD_LIMIT,
   PRO_PLAN,
@@ -46,6 +47,7 @@ export function SubscriptionModal({
   const [utr, setUtr] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const insets = useSafeAreaInsets();
+  const { maxContentWidth } = useResponsiveLayout();
 
   const handleOpenUpiApp = async () => {
     if (!UPI_VPA) {
@@ -105,7 +107,17 @@ export function SubscriptionModal({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.backdrop}
       >
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 22) }]}>
+        <View
+          style={[
+            styles.sheet,
+            {
+              width: '100%',
+              maxWidth: maxContentWidth,
+              alignSelf: 'center',
+              paddingBottom: Math.max(insets.bottom, 22),
+            },
+          ]}
+        >
           <View style={styles.headerRow}>
             <View style={styles.titleRow}>
               <Ionicons name="sparkles" size={20} color={OLX_COLORS.yellow} />

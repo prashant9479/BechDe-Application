@@ -28,7 +28,15 @@ import type { Listing } from '@/types/models';
 
 export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { width: screenWidth, carouselHeight, bottomInset, topInset } = useResponsiveLayout();
+  const {
+    width: screenWidth,
+    carouselHeight,
+    maxContentWidth,
+    bottomInset,
+    topInset,
+    isCompact,
+    isTablet,
+  } = useResponsiveLayout();
   const { userId, t, wishlistIds, toggleWishlist } = useApp();
 
   const [listing, setListing] = useState<Listing | null>(null);
@@ -243,6 +251,7 @@ export default function ItemDetailScreen() {
         </View>
 
         {/* Price & Title Card */}
+        <View style={{ width: '100%', maxWidth: isTablet ? 720 : undefined, alignSelf: 'center' }}>
         <View style={styles.card}>
           <View style={styles.priceRow}>
             <Text style={styles.price}>{formatINR(listing.price)}</Text>
@@ -294,7 +303,10 @@ export default function ItemDetailScreen() {
             <Text style={styles.sectionTitle}>Details & Specifications</Text>
             <View style={styles.specGrid}>
               {attrEntries.map(([key, value]) => (
-                <View key={key} style={styles.specItem}>
+                <View
+                  key={key}
+                  style={[styles.specItem, isCompact && { flexBasis: '100%' }]}
+                >
                   <Text style={styles.specKey}>{key.replace(/([A-Z])/g, ' $1').toUpperCase()}</Text>
                   <Text style={styles.specVal}>{String(value)}</Text>
                 </View>
@@ -384,6 +396,7 @@ export default function ItemDetailScreen() {
             </Pressable>
           </View>
         )}
+        </View>
       </ScrollView>
 
       {/* Bottom Sticky Action Bar */}
@@ -468,7 +481,17 @@ export default function ItemDetailScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalBackdrop}
         >
-          <View style={[styles.offerModalCard, { paddingBottom: Math.max(bottomInset, 20) }]}>
+          <View
+            style={[
+              styles.offerModalCard,
+              {
+                width: '100%',
+                maxWidth: maxContentWidth,
+                alignSelf: 'center',
+                paddingBottom: Math.max(bottomInset, 20),
+              },
+            ]}
+          >
             <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
             <Text style={styles.offerModalTitle}>Make an Offer</Text>
             <Text style={styles.offerModalSub}>

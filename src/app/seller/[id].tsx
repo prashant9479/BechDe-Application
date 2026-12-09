@@ -12,7 +12,8 @@ import type { Listing, UserProfile } from '@/types/models';
 export default function SellerStorefrontScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { wishlistIds, toggleWishlist } = useApp();
-  const { gridColumns, bottomInset } = useResponsiveLayout();
+  const { gridColumns, gridGap, gridContainerWidth, cardWidth, maxContentWidth, bottomInset, isTablet } =
+    useResponsiveLayout();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,9 +42,20 @@ export default function SellerStorefrontScreen() {
       data={listings}
       keyExtractor={(item) => item.id}
       numColumns={gridColumns}
-      contentContainerStyle={[styles.grid, { paddingBottom: Math.max(bottomInset, 20) }]}
+      columnWrapperStyle={{
+        gap: gridGap,
+        paddingHorizontal: gridGap,
+        marginBottom: gridGap,
+        ...(isTablet ? { width: gridContainerWidth, alignSelf: 'center' as const } : {}),
+      }}
+      contentContainerStyle={[styles.grid, { paddingBottom: Math.max(bottomInset, 24) }]}
       ListHeaderComponent={
-        <View style={styles.headerCard}>
+        <View
+          style={[
+            styles.headerCard,
+            { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
+          ]}
+        >
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>
               {(profile?.name || 'B').slice(0, 1).toUpperCase()}
@@ -64,6 +76,7 @@ export default function SellerStorefrontScreen() {
       renderItem={({ item }) => (
         <ListingCard
           item={item}
+          width={cardWidth}
           isFavorite={wishlistIds.has(item.id)}
           onPress={() => router.push(`/item/${item.id}`)}
           onToggleFavorite={() => toggleWishlist(item.id)}
@@ -80,11 +93,11 @@ export default function SellerStorefrontScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  grid: { padding: 6, backgroundColor: OLX_COLORS.canvas, flexGrow: 1 },
+  grid: { paddingHorizontal: 0, paddingTop: 6, backgroundColor: OLX_COLORS.canvas, flexGrow: 1 },
   headerCard: {
     backgroundColor: '#FFFFFF',
     padding: 18,
-    margin: 5,
+    marginBottom: 12,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: OLX_COLORS.border,

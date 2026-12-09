@@ -32,7 +32,8 @@ import type { Listing } from '@/types/models';
 
 export default function MyAdsScreen() {
   const { userId, wishlistIds, toggleWishlist } = useApp();
-  const { gridColumns, bottomInset } = useResponsiveLayout();
+  const { gridColumns, gridGap, gridContainerWidth, cardWidth, maxContentWidth, bottomInset, isTablet } =
+    useResponsiveLayout();
   const [tab, setTab] = useState<'ACTIVE' | 'SOLD' | 'REJECTED' | 'FAVORITES'>('ACTIVE');
   const [ads, setAds] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
@@ -256,16 +257,23 @@ export default function MyAdsScreen() {
           data={ads}
           keyExtractor={(item) => item.id}
           numColumns={gridColumns}
+          columnWrapperStyle={{
+            gap: gridGap,
+            paddingHorizontal: gridGap,
+            marginBottom: gridGap,
+            ...(isTablet ? { width: gridContainerWidth, alignSelf: 'center' as const } : {}),
+          }}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
           contentContainerStyle={{
-            padding: 6,
-            paddingBottom: Math.max(bottomInset, 20),
+            paddingTop: 10,
+            paddingBottom: Math.max(bottomInset, 24),
             backgroundColor: OLX_COLORS.canvas,
             flexGrow: 1,
           }}
           renderItem={({ item }) => (
             <ListingCard
               item={item}
+              width={cardWidth}
               isFavorite={wishlistIds.has(item.id)}
               onPress={() => router.push(`/item/${item.id}`)}
               onToggleFavorite={() => toggleWishlist(item.id).then(() => loadData())}
@@ -282,9 +290,15 @@ export default function MyAdsScreen() {
           data={ads}
           keyExtractor={(item) => item.id}
           refreshControl={<RefreshControl refreshing={loading} onRefresh={loadData} />}
-          contentContainerStyle={{ padding: 12, gap: 10, backgroundColor: OLX_COLORS.canvas, flexGrow: 1 }}
+          contentContainerStyle={{
+            padding: 12,
+            paddingBottom: Math.max(bottomInset, 24),
+            gap: 10,
+            backgroundColor: OLX_COLORS.canvas,
+            flexGrow: 1,
+          }}
           ListHeaderComponent={
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 10, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }}>
               {quota && (
                 <Pressable
                   onPress={() => {
@@ -343,7 +357,12 @@ export default function MyAdsScreen() {
             </View>
           }
           renderItem={({ item }) => (
-            <View style={styles.adCard}>
+            <View
+              style={[
+                styles.adCard,
+                { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
+              ]}
+            >
               <Pressable
                 onPress={() => router.push(`/item/${item.id}`)}
                 style={styles.adTop}

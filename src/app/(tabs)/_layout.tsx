@@ -4,29 +4,39 @@ import { Tabs, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OLX_COLORS } from '@/lib/theme';
+import { useResponsiveLayout } from '@/lib/layout';
 import { useApp } from '@/context/AppContext';
 
 export default function TabsLayout() {
   const { t, unreadChatsCount } = useApp();
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, 8);
+  const { isCompact } = useResponsiveLayout();
+  const bottomInset = Math.max(insets.bottom, 10);
 
   return (
     <Tabs
+      safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: OLX_COLORS.teal,
         tabBarInactiveTintColor: OLX_COLORS.mutedLight,
         tabBarStyle: {
           backgroundColor: OLX_COLORS.surface,
           borderTopColor: OLX_COLORS.border,
-          height: 58 + bottomInset,
+          minHeight: 62 + bottomInset,
+          height: undefined,
           paddingBottom: bottomInset,
-          paddingTop: 6,
+          paddingTop: 8,
+          overflow: 'visible',
+        },
+        tabBarItemStyle: {
+          paddingVertical: 2,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: isCompact ? 10 : 11,
           fontWeight: '700',
+          marginBottom: 2,
         },
       }}
     >
@@ -125,7 +135,7 @@ const styles = StyleSheet.create({
     borderLeftColor: OLX_COLORS.yellow,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -22,
+    marginTop: -14,
     elevation: 4,
   },
   sellInner: {

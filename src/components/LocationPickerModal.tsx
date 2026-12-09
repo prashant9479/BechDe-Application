@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { OLX_COLORS, RADIUS } from '@/lib/theme';
+import { useResponsiveLayout } from '@/lib/layout';
 import {
   DEFAULT_LOCATION,
   INDIAN_LOCATIONS,
@@ -39,6 +40,7 @@ export function LocationPickerModal({
   const [errorMsg, setErrorMsg] = useState('');
   const [selectedCity, setSelectedCity] = useState<CityPreset | null>(null);
   const [radiusKm, setRadiusKm] = useState<number>(current.radiusKm || 30);
+  const { maxContentWidth, bottomInset } = useResponsiveLayout();
 
   const handleUseGps = async () => {
     setErrorMsg('');
@@ -82,7 +84,8 @@ export function LocationPickerModal({
           <View style={{ width: 24 }} />
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(bottomInset, 32) }]}>
+          <View style={{ width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' }}>
           <Pressable
             onPress={handleUseGps}
             disabled={detecting}
@@ -202,6 +205,7 @@ export function LocationPickerModal({
               ))}
             </>
           )}
+          </View>
         </ScrollView>
       </SafeAreaView>
     </Modal>

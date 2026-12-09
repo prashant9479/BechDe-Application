@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { OLX_COLORS, RADIUS } from '@/lib/theme';
 import { useResponsiveLayout } from '@/lib/layout';
@@ -39,7 +39,8 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
-  const { gridColumns, isCompact } = useResponsiveLayout();
+  const { gridColumns, gridGap, gridContainerWidth, cardWidth, isCompact, isTablet } =
+    useResponsiveLayout();
 
   // Instant stale-while-revalidate hydration from cached listings on launch
   useEffect(() => {
@@ -80,28 +81,30 @@ export default function HomeScreen() {
     [selectedCategory, location]
   );
 
-  useEffect(() => {
-    let active = true;
-    searchListings({
-      categorySlug: selectedCategory || undefined,
-      city: location.city,
-      latitude: location.latitude,
-      longitude: location.longitude,
-      radiusKm: location.radiusKm,
-      sort: location.latitude ? 'nearest' : 'newest',
-      limit: 30,
-    })
-      .then((data) => {
-        if (active) setListings(data);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      searchListings({
+        categorySlug: selectedCategory || undefined,
+        city: location.city,
+        latitude: location.latitude,
+        longitude: location.longitude,
+        radiusKm: location.radiusKm,
+        sort: location.latitude ? 'nearest' : 'newest',
+        limit: 30,
       })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [selectedCategory, location]);
+        .then((data) => {
+          if (active) setListings(data);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }, [selectedCategory, location])
+  );
 
   const locationLabel = location.locality
     ? `${location.locality}, ${location.city}`
@@ -183,10 +186,12 @@ export default function HomeScreen() {
       </ScrollView>
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
+        <Text style={styles.sectionTitle} numberOfLines={1}>
           {location.latitude ? t.nearbyListings : t.freshRecommendations}
         </Text>
-        <Text style={styles.countText}>{listings.length} ads</Text>
+        <Text style={styles.countText}>
+          {listings.length} {listings.length === 1 ? 'ad' : 'ads'}
+        </Text>
       </View>
     </View>
   );
@@ -250,6 +255,12 @@ export default function HomeScreen() {
           windowSize={5}
           removeClippedSubviews
           ListHeaderComponent={renderHeader}
+          columnWrapperStyle={{
+            gap: gridGap,
+            paddingHorizontal: gridGap,
+            marginBottom: gridGap,
+            ...(isTablet ? { width: gridContainerWidth, alignSelf: 'center' as const } : {}),
+          }}
           contentContainerStyle={styles.gridContent}
           refreshControl={
             <RefreshControl
@@ -261,6 +272,7 @@ export default function HomeScreen() {
           renderItem={({ item }) => (
             <ListingCard
               item={item}
+              width={cardWidth}
               isFavorite={wishlistIds.has(item.id)}
               onPress={() => router.push(`/item/${item.id}`)}
               onToggleFavorite={() => toggleWishlist(item.id)}
@@ -379,7 +391,7 @@ const styles = StyleSheet.create({
   demoText: { color: OLX_COLORS.teal, fontSize: 11, fontWeight: '600', flex: 1 },
   gridContent: {
     backgroundColor: OLX_COLORS.canvas,
-    paddingHorizontal: 6,
+    paddingHorizontal: 0,
     paddingBottom: 24,
     flexGrow: 1,
   },
@@ -387,19 +399,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 8,
+    gap: 8,
+    paddingHorizontal: 14,
     paddingTop: 14,
     paddingBottom: 8,
   },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: OLX_COLORS.teal },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: OLX_COLORS.teal, flexShrink: 1 },
   seeAllText: { fontSize: 13, fontWeight: '700', color: OLX_COLORS.blue },
-  countText: { fontSize: 12, color: OLX_COLORS.muted, fontWeight: '600' },
-  catStrip: { paddingHorizontal: 6, paddingBottom: 4, gap: 6 },
+  countText: { fontSize: 12, color: OLX_COLORS.muted, fontWeight: '600', flexShrink: 0 },
+  catStrip: { paddingHorizontal: 10, paddingBottom: 4, gap: 6 },
   catChip: {
-    width: 78,
+    minWidth: 86,
+    maxWidth: 112,
     alignItems: 'center',
     paddingVertical: 6,
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
     borderRadius: RADIUS.md,
   },
   catChipActive: { backgroundColor: '#E0F7F6' },

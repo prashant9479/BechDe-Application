@@ -706,7 +706,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 17, fontWeight: '900', color: OLX_COLORS.teal, marginBottom: 14 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
   catBox: {
-    width: '48%',
+    flexBasis: '46%',
+    flexGrow: 1,
+    maxWidth: '49%',
     padding: 14,
     borderRadius: RADIUS.md,
     borderWidth: 1,
@@ -771,7 +773,9 @@ const styles = StyleSheet.create({
   photoPickerText: { fontSize: 13, fontWeight: '800', color: OLX_COLORS.teal },
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
   photoTile: {
-    width: '30%',
+    flexBasis: '30%',
+    flexGrow: 1,
+    maxWidth: '32%',
     aspectRatio: 1,
     borderRadius: RADIUS.sm,
     overflow: 'hidden',

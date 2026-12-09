@@ -24,7 +24,8 @@ const RECENT_SEARCHES_KEY = 'bechde_recent_searches_v1';
 
 export default function SearchScreen() {
   const { categories, location, wishlistIds, toggleWishlist } = useApp();
-  const { gridColumns, bottomInset } = useResponsiveLayout();
+  const { gridColumns, gridGap, gridContainerWidth, cardWidth, bottomInset, isTablet } =
+    useResponsiveLayout();
   const [query, setQuery] = useState('');
   const [categorySlug, setCategorySlug] = useState('');
   const [minPrice, setMinPrice] = useState('');
@@ -255,10 +256,17 @@ export default function SearchScreen() {
           data={results}
           keyExtractor={(item) => item.id}
           numColumns={gridColumns}
-          contentContainerStyle={[styles.grid, { paddingBottom: Math.max(bottomInset, 20) }]}
+          columnWrapperStyle={{
+            gap: gridGap,
+            paddingHorizontal: gridGap,
+            marginBottom: gridGap,
+            ...(isTablet ? { width: gridContainerWidth, alignSelf: 'center' as const } : {}),
+          }}
+          contentContainerStyle={[styles.grid, { paddingBottom: Math.max(bottomInset, 24) }]}
           renderItem={({ item }) => (
             <ListingCard
               item={item}
+              width={cardWidth}
               isFavorite={wishlistIds.has(item.id)}
               onPress={() => router.push(`/item/${item.id}`)}
               onToggleFavorite={() => toggleWishlist(item.id)}
@@ -351,7 +359,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.full,
   },
   recentText: { fontSize: 12, color: OLX_COLORS.teal },
-  grid: { backgroundColor: OLX_COLORS.canvas, padding: 6, flexGrow: 1 },
+  grid: { backgroundColor: OLX_COLORS.canvas, paddingTop: 10, paddingHorizontal: 0, flexGrow: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: OLX_COLORS.canvas },
   empty: { alignItems: 'center', paddingVertical: 50 },
   emptyText: { marginTop: 10, fontSize: 14, fontWeight: '700', color: OLX_COLORS.muted },
