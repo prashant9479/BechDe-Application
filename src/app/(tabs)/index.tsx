@@ -16,6 +16,7 @@ import { OLX_COLORS, RADIUS } from '@/lib/theme';
 import { useResponsiveLayout } from '@/lib/layout';
 import { useApp } from '@/context/AppContext';
 import { getCachedListings, searchListings } from '@/lib/api';
+import { BrandMark, BrandWordmark } from '@/components/BrandMark';
 import { ListingCard } from '@/components/ListingCard';
 import { LocationPickerModal } from '@/components/LocationPickerModal';
 import type { Listing } from '@/types/models';
@@ -202,8 +203,8 @@ export default function HomeScreen() {
       <View style={[styles.topBar, isCompact && styles.topBarCompact]}>
         <View style={styles.topRow}>
           <View style={styles.brandRow}>
-            <Text style={[styles.brandText, isCompact && { fontSize: 18 }]}>BechDe</Text>
-            <Text style={styles.brandBadge}>IN</Text>
+            <BrandMark size={isCompact ? 19 : 22} cutoutColor={OLX_COLORS.teal} />
+            <BrandWordmark fontSize={isCompact ? 17 : 19} showDot />
           </View>
 
           <Pressable
@@ -326,17 +327,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
-  brandText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: -0.5 },
-  brandBadge: {
-    backgroundColor: OLX_COLORS.cyan,
-    color: OLX_COLORS.teal,
-    fontSize: 9,
-    fontWeight: '900',
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 3,
-  },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
   locationPill: {
     flex: 1,
     minWidth: 0,
