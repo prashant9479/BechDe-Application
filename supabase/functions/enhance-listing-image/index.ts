@@ -82,6 +82,20 @@ function base64ToUint8(base64: string): Uint8Array {
   return bytes;
 }
 
+function assertSafeImageDimensions(width: number, height: number) {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width > 2500 ||
+    height > 2500 ||
+    width * height > 6_250_000
+  ) {
+    throw new Error('Image dimensions exceed allowed safety bounds (max 2500x2500).');
+  }
+}
+
 function decodeInputImage(bytes: Uint8Array): DecodedRgba {
   const isPng =
     bytes.length >= 8 &&
@@ -91,7 +105,12 @@ function decodeInputImage(bytes: Uint8Array): DecodedRgba {
     bytes[3] === 0x47;
 
   if (isPng) {
+    if (bytes.length >= 24 && bytes[12] === 0x49 && bytes[13] === 0x48 && bytes[14] === 0x44 && bytes[15] === 0x52) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      assertSafeImageDimensions(view.getUint32(16, false), view.getUint32(20, false));
+    }
     const png = PNG.sync.read(bytes);
+    assertSafeImageDimensions(png.width, png.height);
     return { width: png.width, height: png.height, data: new Uint8Array(png.data) };
   }
 
@@ -114,6 +133,7 @@ function decodeInputImage(bytes: Uint8Array): DecodedRgba {
     throw new Error('JPEG decoder unavailable.');
   }
   const decoded = decodeFn(bytes, { useTArray: true, formatAsRGBA: true });
+  assertSafeImageDimensions(decoded.width, decoded.height);
   return {
     width: decoded.width,
     height: decoded.height,
@@ -716,8 +736,8 @@ async function tryHuggingFaceRmbg(
     if (!res.ok) return null;
     const json = (await res.json()) as { image?: { url?: string } };
     const cutoutUrl = json?.image?.url;
-    if (!cutoutUrl) return null;
-    const imgRes = await fetch(cutoutUrl);
+    if (!cutoutUrl || !cutoutUrl.startsWith('https://')) return null;
+    const imgRes = await fetch(cutoutUrl, { redirect: 'error' });
     if (!imgRes.ok) return null;
     const cutout = new Uint8Array(await imgRes.arrayBuffer());
     return {
@@ -792,6 +812,19 @@ Deno.serve(async (req: Request) => {
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
+    const { data: userProfile } = await adminClient
+      .from('profiles')
+      .select('is_banned')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (userProfile?.is_banned) {
+      return new Response(
+        JSON.stringify({ ok: false, code: 'ACCOUNT_BANNED', message: 'Suspended accounts cannot use Studio AI.' }),
+        { status: 403, headers: CORS_HEADERS }
+      );
+    }
+
     async function readSecret(name: string): Promise<string | undefined> {
       const envVal = Deno.env.get(name)?.trim();
       if (envVal) return envVal;
@@ -848,11 +881,15 @@ Deno.serve(async (req: Request) => {
       { status: 200, headers: CORS_HEADERS }
     );
   } catch (err) {
+    const safeMsg =
+      err instanceof Error && err.message.startsWith('Image dimensions exceed')
+        ? err.message
+        : 'Unexpected studio enhancement error.';
     return new Response(
       JSON.stringify({
         ok: false,
         code: 'ENHANCE_FAILED',
-        message: err instanceof Error ? err.message : 'Unexpected studio enhancement error.',
+        message: safeMsg,
       }),
       { status: 500, headers: CORS_HEADERS }
     );

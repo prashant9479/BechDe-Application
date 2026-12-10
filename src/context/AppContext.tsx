@@ -46,10 +46,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fetchUserProfile = useCallback(async (uid: string) => {
     if (!supabase) return;
-    const [{ data: p }, { data: w }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+    const [{ data: rawProfile }, { data: w }] = await Promise.all([
+      supabase.rpc('get_my_profile').maybeSingle(),
       supabase.from('wishlists').select('listing_id').eq('user_id', uid),
     ]);
+    const p = Array.isArray(rawProfile) ? rawProfile[0] : rawProfile;
     if (p) {
       setProfile({
         id: p.id,

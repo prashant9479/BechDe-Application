@@ -3,7 +3,8 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { DEFAULT_CATEGORIES, type CategoryDefinition } from '@/lib/categories';
 import { DEMO_LISTINGS, DEMO_CONVERSATIONS, DEMO_MESSAGES } from '@/lib/demoData';
-import { haversineKm, slugifyTitle } from '@/lib/format';
+import { haversineKm, isSafeMediaUrl, slugifyTitle } from '@/lib/format';
+import { isValidUuid } from '@/lib/validation';
 import { computeQuotaSummary, type QuotaSummary } from '@/lib/subscription';
 import { screenListingLocally, type ModerationResult } from '@/lib/moderation';
 import {
@@ -275,7 +276,7 @@ export async function fetchListingById(id: string): Promise<Listing | null> {
       `
       *,
       category:categories(id, name, slug),
-      seller:profiles!listings_seller_id_fkey(id, name, avatar_url, is_verified, phone, created_at)
+      seller:profiles!listings_seller_id_fkey(id, name, avatar_url, is_verified, created_at)
     `
     );
   const { data, error } = await (isUuid ? query.eq('id', id) : query.eq('slug', id)).maybeSingle();
@@ -283,6 +284,16 @@ export async function fetchListingById(id: string): Promise<Listing | null> {
   if (error || !data) return null;
 
   supabase.rpc('increment_listing_views', { p_listing_id: data.id }).then(() => {}, () => {});
+
+  let sellerPhone: string | null = null;
+  if (data.show_phone) {
+    const { data: phoneData } = await supabase.rpc('get_listing_seller_phone', {
+      p_listing_id: data.id,
+    });
+    if (typeof phoneData === 'string' && phoneData.trim()) {
+      sellerPhone = phoneData.trim();
+    }
+  }
 
   const images: string[] = Array.isArray(data.images) ? data.images : [];
   const listing: Listing = {
@@ -320,7 +331,7 @@ export async function fetchListingById(id: string): Promise<Listing | null> {
     sellerName: data.seller?.name ?? 'BechDe Seller',
     sellerAvatar: data.seller?.avatar_url ?? null,
     sellerVerified: Boolean(data.seller?.is_verified),
-    sellerPhone: data.show_phone ? (data.seller?.phone ?? null) : null,
+    sellerPhone,
     sellerMemberSince: data.seller?.created_at
       ? new Date(data.seller.created_at).getFullYear().toString()
       : '2026',
@@ -362,8 +373,16 @@ export async function fetchSellerProfileAndListings(sellerId: string): Promise<{
     };
   }
 
+  if (!isValidUuid(sellerId)) {
+    return { profile: null, listings: [] };
+  }
+
   const [{ data: pData }, { data: lData }] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', sellerId).maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('id, name, avatar_url, bio, city, state, is_verified, is_banned, role, preferred_lang, created_at')
+      .eq('id', sellerId)
+      .maybeSingle(),
     supabase
       .from('listings')
       .select('*, category:categories(name, slug)')
@@ -499,9 +518,18 @@ export async function createOrUpdateListing(
   }
 
   const uploadedUrls = await Promise.all(
-    payload.images.map((uri) =>
-      uri.startsWith('https://') ? Promise.resolve(uri) : compressAndUploadImage(uri, userId, 'listing-images')
-    )
+    payload.images.map(async (uri) => {
+      if (!isSafeMediaUrl(uri)) {
+        throw new Error('Listing media must use safe HTTPS or local image URIs.');
+      }
+      const resolvedUrl = uri.startsWith('https://')
+        ? uri
+        : await compressAndUploadImage(uri, userId, 'listing-images');
+      if (!resolvedUrl.startsWith('https://')) {
+        throw new Error('Listing media upload must produce an HTTPS URL.');
+      }
+      return resolvedUrl;
+    })
   );
 
   const record = {
@@ -719,6 +747,7 @@ export async function fetchWishlistListings(userId: string): Promise<Listing[]> 
 
 export async function fetchConversations(userId: string): Promise<ConversationSummary[]> {
   if (!supabase) return DEMO_CONVERSATIONS;
+  if (!isValidUuid(userId)) return [];
   const { data, error } = await supabase
     .from('conversations')
     .select(

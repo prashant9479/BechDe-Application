@@ -27,6 +27,7 @@ import {
   filterAdminUsers,
 } from '../src/lib/adminHelpers.ts';
 import {
+  isValidUuid,
   listingInputSchema,
   normalizeIndianPhone,
   offerAmountSchema,
@@ -316,4 +317,12 @@ test('adminHelpers computes urgent pending queue counts and filters users safely
   assert.equal(filterAdminUsers(users, 'psdangi').length, 1);
   assert.equal(filterAdminUsers(users, 'bhopal')[0]?.id, '2');
   assert.equal(filterAdminUsers(users, '').length, 2);
+});
+
+test('isValidUuid strictly accepts UUIDs and blocks PostgREST filter injection payloads', () => {
+  assert.equal(isValidUuid('11111111-2222-3333-4444-555555555555'), true);
+  assert.equal(isValidUuid('  AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE  '), true);
+  assert.equal(isValidUuid('1234,id.neq.0'), false);
+  assert.equal(isValidUuid("'; DROP TABLE profiles; --"), false);
+  assert.equal(isValidUuid(''), false);
 });

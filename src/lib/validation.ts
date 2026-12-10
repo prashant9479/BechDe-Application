@@ -45,6 +45,12 @@ export const reportInputSchema = z.object({
   details: z.string().trim().max(500).default(''),
 });
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidUuid(value: string): boolean {
+  return UUID_REGEX.test(value.trim());
+}
+
 export function normalizeIndianPhone(input: string): string {
   const digits = input.replace(/[^\d+]/g, '');
   if (/^\+91[6-9]\d{9}$/.test(digits)) return digits;
