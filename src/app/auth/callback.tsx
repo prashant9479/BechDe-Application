@@ -24,6 +24,10 @@ export default function AuthCallbackScreen() {
         return;
       }
 
+      const fallbackTimer = setTimeout(() => {
+        if (active) router.replace('/(tabs)');
+      }, 5000);
+
       try {
         if (code) {
           await supabase.auth.exchangeCodeForSession(code);
@@ -36,6 +40,7 @@ export default function AuthCallbackScreen() {
       } catch {
         // Fallback cleanly if WebBrowser.openAuthSessionAsync already consumed the code
       } finally {
+        clearTimeout(fallbackTimer);
         if (active) router.replace('/(tabs)');
       }
     }

@@ -61,8 +61,13 @@ export function friendlyAuthError(
 ): string {
   const lower = rawMessage.toLowerCase();
 
-  if (channel === 'google' && (lower.includes('unsupported provider') || lower.includes('not enabled'))) {
-    return 'Google Sign-In is not enabled in Supabase Auth yet. Enable Google under Supabase Dashboard → Authentication → Providers (and add redirect URL bechde://auth/callback), or use Email OTP right below.';
+  if (
+    channel === 'google' &&
+    (lower.includes('unsupported provider') ||
+      lower.includes('missing oauth secret') ||
+      lower.includes('not enabled'))
+  ) {
+    return 'Google Sign-In needs both a Web Client ID and Client Secret in Supabase Dashboard → Authentication → Providers → Google (plus redirect URL bechde://auth/callback), or use Email OTP right below.';
   }
 
   if (channel === 'sms' && (lower.includes('phone') || lower.includes('sms') || lower.includes('twilio') || lower.includes('unsupported'))) {

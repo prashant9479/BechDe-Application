@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -14,12 +14,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [showStarter, setShowStarter] = useState(true);
+  const handleStarterFinish = useCallback(() => setShowStarter(false), []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      SplashScreen.hideAsync().catch(() => {});
-    }, 80);
-    return () => clearTimeout(timer);
+    SplashScreen.hideAsync().catch(() => {});
   }, []);
 
   return (
@@ -67,7 +65,7 @@ export default function RootLayout() {
             <Stack.Screen name="legal/[doc]" options={{ title: 'Information' }} />
           </Stack>
           {showStarter && (
-            <AnimatedStarterScreen onFinish={() => setShowStarter(false)} />
+            <AnimatedStarterScreen onFinish={handleStarterFinish} />
           )}
         </AppProvider>
       </ErrorBoundary>

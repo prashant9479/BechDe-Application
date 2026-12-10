@@ -51,6 +51,22 @@ const listingMemoryCache = new Map<string, TimedCacheEntry<Listing>>();
 const CATEGORY_TTL_MS = 120_000;
 const LISTING_TTL_MS = 20_000;
 
+function withTimeout<T>(promise: PromiseLike<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Request timed out')), timeoutMs);
+    Promise.resolve(promise).then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 export function invalidateListingCache(listingId?: string) {
   if (listingId) {
     listingMemoryCache.delete(listingId);
@@ -225,21 +241,24 @@ export async function searchListings(params: ListingSearchParams): Promise<Listi
   }
 
   try {
-    const { data, error } = await supabase.rpc('search_listings', {
-      p_query: params.query?.trim() || null,
-      p_category_slug: params.categorySlug || null,
-      p_subcategory: params.subcategory || null,
-      p_city: params.city || null,
-      p_min_price: params.minPrice ?? null,
-      p_max_price: params.maxPrice ?? null,
-      p_condition: params.condition || null,
-      p_lat: params.latitude ?? null,
-      p_lng: params.longitude ?? null,
-      p_radius_km: params.radiusKm ?? null,
-      p_sort: params.sort ?? 'newest',
-      p_limit: params.limit ?? 24,
-      p_offset: params.offset ?? 0,
-    });
+    const { data, error } = await withTimeout(
+      supabase.rpc('search_listings', {
+        p_query: params.query?.trim() || null,
+        p_category_slug: params.categorySlug || null,
+        p_subcategory: params.subcategory || null,
+        p_city: params.city || null,
+        p_min_price: params.minPrice ?? null,
+        p_max_price: params.maxPrice ?? null,
+        p_condition: params.condition || null,
+        p_lat: params.latitude ?? null,
+        p_lng: params.longitude ?? null,
+        p_radius_km: params.radiusKm ?? null,
+        p_sort: params.sort ?? 'newest',
+        p_limit: params.limit ?? 24,
+        p_offset: params.offset ?? 0,
+      }),
+      8000
+    );
     if (error) throw error;
     const mapped = ((data as RawSearchRow[]) ?? []).map(mapSearchRow);
     if (!params.query && !params.categorySlug && (params.offset ?? 0) === 0) {

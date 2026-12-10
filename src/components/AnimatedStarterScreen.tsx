@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,100 +18,110 @@ export function AnimatedStarterScreen({ onFinish }: AnimatedStarterScreenProps) 
 
   const [containerOpacity] = useState(() => new Animated.Value(1));
   const [containerLift] = useState(() => new Animated.Value(0));
-  const [logoOpacity] = useState(() => new Animated.Value(0.88));
-  const [logoY] = useState(() => new Animated.Value(14));
+  const [logoOpacity] = useState(() => new Animated.Value(0.92));
+  const [logoY] = useState(() => new Animated.Value(10));
   const [ruleScale] = useState(() => new Animated.Value(0));
-  const [taglineY] = useState(() => new Animated.Value(28));
+  const [taglineY] = useState(() => new Animated.Value(18));
   const [taglineOpacity] = useState(() => new Animated.Value(0));
-  const [subY] = useState(() => new Animated.Value(20));
+  const [subY] = useState(() => new Animated.Value(14));
   const [subOpacity] = useState(() => new Animated.Value(0));
-  const [progressScale] = useState(() => new Animated.Value(0.06));
+  const [progressScale] = useState(() => new Animated.Value(0.15));
+  const finishedRef = useRef(false);
 
   useEffect(() => {
+    let unmounted = false;
+    const finishOnce = () => {
+      if (unmounted || finishedRef.current) return;
+      finishedRef.current = true;
+      onFinish();
+    };
+
+    const failsafeTimer = setTimeout(finishOnce, 950);
+
     const choreography = Animated.sequence([
-      // Beat 1: Crisp emblem upward glide + horizontal architectural split-rule reveal
+      // Snappy Beat 1: Emblem lift + accent rule + masked typography overlap (~440ms)
       Animated.parallel([
         Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 320,
+          duration: 200,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(logoY, {
           toValue: 0,
-          duration: 440,
+          duration: 280,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(ruleScale, {
           toValue: 1,
-          duration: 420,
+          duration: 280,
+          delay: 50,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(taglineOpacity, {
+          toValue: 1,
+          duration: 200,
+          delay: 90,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(taglineY, {
+          toValue: 0,
+          duration: 240,
+          delay: 90,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(subOpacity, {
+          toValue: 1,
+          duration: 200,
+          delay: 140,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(subY, {
+          toValue: 0,
+          duration: 220,
           delay: 140,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(progressScale, {
           toValue: 1,
-          duration: 1280,
-          easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]),
-
-      // Beat 2: Masked editorial tagline & crisp micro-descriptor lock-in
-      Animated.parallel([
-        Animated.timing(taglineOpacity, {
-          toValue: 1,
-          duration: 280,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(taglineY, {
-          toValue: 0,
-          duration: 360,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(subOpacity, {
-          toValue: 1,
-          duration: 280,
-          delay: 90,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(subY, {
-          toValue: 0,
-          duration: 340,
-          delay: 90,
+          duration: 480,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]),
 
-      Animated.delay(420),
+      Animated.delay(80),
 
-      // Beat 3: Clean upward curtain exit into Home marketplace
+      // Beat 2: Fast silk exit straight into Home feed (~160ms)
       Animated.parallel([
         Animated.timing(containerOpacity, {
           toValue: 0,
-          duration: 280,
+          duration: 160,
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(containerLift, {
-          toValue: -10,
-          duration: 280,
+          toValue: -8,
+          duration: 160,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
       ]),
     ]);
 
-    choreography.start(({ finished }) => {
-      if (finished) onFinish();
+    choreography.start(() => {
+      finishOnce();
     });
 
     return () => {
+      unmounted = true;
+      clearTimeout(failsafeTimer);
       choreography.stop();
     };
   }, [
