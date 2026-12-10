@@ -162,7 +162,10 @@ export default function MyAdsScreen() {
   }
 
   const handleStatusChange = (listingId: string, nextStatus: 'SOLD' | 'ACTIVE' | 'DELETED') => {
-    const label = nextStatus === 'DELETED' ? 'Delete this ad permanently?' : `Mark ad as ${nextStatus}?`;
+    const label =
+      nextStatus === 'DELETED'
+        ? 'Delete this ad permanently? Published ad slots are counted toward your monthly limit even after deletion.'
+        : `Mark ad as ${nextStatus}?`;
     Alert.alert('Confirm', label, [
       { text: 'Cancel', style: 'cancel' },
       {
