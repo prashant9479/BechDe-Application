@@ -25,10 +25,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 24 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Setup Java 17
@@ -46,14 +46,6 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Run TypeScript, ESLint, and Unit Tests
-        env:
-          EXPO_NO_TELEMETRY: '1'
-        run: |
-          npm run typecheck
-          npx expo lint
-          npm test
-
       - name: Write public client .env for Expo bundle
         env:
           SUPA_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || vars.EXPO_PUBLIC_SUPABASE_URL || 'https://idobooojrnumxdrbadie.supabase.co' }}
@@ -69,6 +61,14 @@ jobs:
             printf 'EXPO_PUBLIC_UPI_VPA="%s"\n' "$UPI_VPA"
             printf 'EXPO_PUBLIC_UPI_NAME="%s"\n' "$UPI_NAME"
           } > .env
+
+      - name: Run TypeScript, ESLint, and Unit Tests
+        env:
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          npm run typecheck
+          npx expo lint
+          npm test
 
       - name: Cache CI preview signing keystore for in-place updates
         id: cache-keystore
@@ -116,11 +116,14 @@ jobs:
       - name: Publish Direct Download APK on GitHub Releases (latest-apk)
         if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: latest-apk
+          target_commitish: main
           name: BechDe Latest APK (Auto-Build)
-          prerelease: true
-          make_latest: false
+          prerelease: false
+          make_latest: 'true'
           body: |
             Automated Android APK build from `${{ github.ref_name }}` (`${{ github.sha }}`).
             Direct phone download: tap **BechDe-latest.apk** below to install on Android.
@@ -129,5 +132,7 @@ jobs:
       - name: Publish Versioned Release APK (on v* tag)
         if: ${{ startsWith(github.ref, 'refs/tags/v') }}
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           files: BechDe-latest.apk
