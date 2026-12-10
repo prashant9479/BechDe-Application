@@ -65,17 +65,14 @@ npx.cmd expo run:android
 
 ## 5. Automatic GitHub APK Builds (Direct Phone Download)
 
-The workflow [android-apk.yml](.github/workflows/android-apk.yml) automatically builds and publishes a fresh `BechDe-latest.apk` on every push to `main`:
+The workflow [android-apk.yml](.github/workflows/android-apk.yml) automatically builds and publishes a fresh `BechDe-latest.apk` on every push to `main` (using the app's public client defaults, with optional GitHub Secrets overrides):
 
-1. Create a GitHub repository and push `main`:
+1. Push updates to `main`:
    ```powershell
-   git remote add origin https://github.com/<your-username>/<your-repo>.git
    git push -u origin main --tags
    ```
-2. In your GitHub repo **Settings → Secrets and variables → Actions → Repository secrets**, add:
-   - `EXPO_PUBLIC_SUPABASE_URL`
-   - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
-   - *(Optional)* `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_UPI_VPA`, `EXPO_PUBLIC_UPI_NAME`
-   - *(Optional, for in-place upgrades without uninstalling)* `ANDROID_KEYSTORE_BASE64` (base64 of your `android/app/debug.keystore`)
-3. Download the latest APK directly on your Android phone from:
-   `https://github.com/<your-username>/<your-repo>/releases/download/latest-apk/BechDe-latest.apk`
+2. *(Optional)* Override client env or provide a custom keystore under **Settings → Secrets and variables → Actions**:
+   - `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_UPI_VPA`, `EXPO_PUBLIC_UPI_NAME`
+   - `ANDROID_KEYSTORE_BASE64` *(optional custom keystore; otherwise CI caches a persistent preview keystore automatically)*
+3. Download the latest APK directly on your Android phone (sign in to GitHub if the repo is private):
+   `https://github.com/prashant9479/BechDe-Application/releases/download/latest-apk/BechDe-latest.apk`
